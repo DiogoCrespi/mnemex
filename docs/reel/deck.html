@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mnemex — ContextCon pitch</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --paper:#fafaf8; --surface-muted:#f0efe9; --border:#e4e2da; --ink:#2a2722;
+  --ink-soft:#56524b; --ink-faint:#645f57; --sepia:#3e3b36; --accent-soft:#eceae2;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --sans:"Inter",ui-sans-serif,system-ui,sans-serif;
+  --serif:"Fraunces",Georgia,serif;
+  --display:"Anton","Inter",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+@page{size:1280px 720px;margin:0}
+html,body{background:#555;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+
+.slide{
+  position:relative;width:1280px;height:720px;overflow:hidden;
+  background:var(--paper);page-break-after:always;
+  padding:64px 76px;display:flex;flex-direction:column;
+}
+.slide.ink{background:var(--ink);color:var(--paper)}
+.slide.ink .label,.slide.ink .foot{color:#d8d4cc}
+.slide.ink .rule{background:#6f6a61}
+.slide.muted{background:var(--surface-muted)}
+
+/* shared type */
+.label{font:600 15px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint)}
+.rule{height:1px;background:var(--ink);width:100%;margin:16px 0 0}
+.rule.thin{background:var(--border)}
+.kicker{font:600 15px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint)}
+.serif{font-family:var(--serif)}
+h1.display{font-family:var(--display);font-weight:400;line-height:.92;letter-spacing:.005em;text-transform:uppercase}
+.foot{position:absolute;left:76px;right:76px;bottom:40px;display:flex;justify-content:space-between;
+  font:600 13px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+.spacer{flex:1}
+
+/* cover */
+.cover h1{font-size:210px}
+.cover .tag{font-family:var(--serif);font-size:38px;line-height:1.18;font-weight:400;max-width:900px;margin-top:10px;color:var(--ink)}
+.cover .sub{margin-top:26px;font:500 19px/1.5 var(--sans);color:var(--ink-soft);max-width:860px}
+
+/* generic head block */
+.head h2{font-family:var(--serif);font-weight:500;font-size:56px;line-height:1.04;margin-top:22px;letter-spacing:-.01em}
+.head h2 .em{font-style:italic}
+
+/* two columns */
+.cols{display:flex;gap:52px;margin-top:40px}
+.col{flex:1}
+.col .n{font-family:var(--display);font-size:30px;color:var(--ink);opacity:.35}
+.ink .col .n{color:var(--paper)}
+.col h3{font-family:var(--serif);font-weight:600;font-size:27px;margin:8px 0 12px;line-height:1.1}
+.col p{font:400 19px/1.55 var(--sans);color:var(--ink-soft)}
+.ink .col p{color:#cfcabf}
+
+/* pills */
+.pills{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+.pill{border:1px solid var(--ink);border-radius:999px;padding:9px 20px;font:600 16px/1 var(--mono);letter-spacing:.02em}
+.ink .pill{border-color:#b7b2a8}
+
+/* body paragraph */
+.body{font:400 21px/1.6 var(--sans);color:var(--ink-soft);max-width:1020px;margin-top:26px}
+.ink .body{color:#cfcabf}
+
+/* architecture */
+.arch{margin-top:34px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.tier{display:flex;gap:16px;justify-content:center}
+.node{border:1px solid var(--ink);border-radius:12px;padding:16px 22px;background:var(--paper);min-width:150px;text-align:center}
+.node .t{font:600 18px/1.2 var(--sans)}
+.node .s{font:500 13px/1.3 var(--mono);color:var(--ink-faint);margin-top:4px}
+.node.wide{min-width:560px}
+.node.hero{border-width:2px;background:var(--accent-soft)}
+.arrow{font-size:22px;color:var(--ink-faint);line-height:1}
+.archcap{font:500 16px/1.5 var(--sans);color:var(--ink-faint);margin-top:24px;text-align:center}
+
+/* terminal */
+.term{margin-top:28px;background:#0d1117;border-radius:12px;padding:26px 30px;font:500 18px/1.75 var(--mono);color:#c9d1d9}
+.term .g{color:#7ee787}.term .d{color:#8b949e}.term .w{color:#e3b341}
+.term b{color:#fff;font-weight:600}
+
+/* big stats */
+.stats{display:flex;gap:64px;margin-top:30px}
+.stat .v{font-family:var(--display);font-size:120px;line-height:.9}
+.stat .k{font:600 16px/1.35 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:#cfcabf;margin-top:10px;max-width:280px}
+.substats{display:flex;gap:48px;margin-top:40px;border-top:1px solid #6f6a61;padding-top:22px}
+.substat .v{font-family:var(--serif);font-size:34px;font-weight:600}
+.substat .k{font:500 15px/1.4 var(--sans);color:#cfcabf;margin-top:4px;max-width:260px}
+.note{font:400 14px/1.5 var(--sans);color:#a7a298;margin-top:22px;max-width:1040px}
+
+/* rubric table */
+.rub{margin-top:30px;width:100%;border-collapse:collapse}
+.rub td{border-top:1px solid var(--border);padding:16px 10px;vertical-align:top}
+.rub tr:first-child td{border-top:1px solid var(--ink)}
+.rub .w{font-family:var(--display);font-size:34px;width:120px;color:var(--ink)}
+.rub .c{font-family:var(--serif);font-weight:600;font-size:21px;width:260px}
+.rub .d{font:400 17px/1.45 var(--sans);color:var(--ink-soft)}
+
+/* links slide */
+.links{margin-top:34px;display:flex;flex-direction:column;gap:0}
+.linkrow{display:flex;gap:28px;align-items:baseline;border-top:1px solid var(--border);padding:20px 0}
+.linkrow:first-child{border-top:1px solid var(--ink)}
+.linkrow .k{font:600 15px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);width:190px;flex:none}
+.linkrow .val{font:500 20px/1.4 var(--mono);color:var(--ink);word-break:break-all}
+.linkrow .val .mut{color:var(--ink-faint)}
+
+/* closing */
+.close h1{font-family:var(--serif);font-weight:500;font-size:62px;line-height:1.1;letter-spacing:-.01em;max-width:1000px}
+.close h1 .em{font-style:italic}
+</style>
+</head>
+<body>
+
+<!-- 1 · COVER -->
+<section class="slide cover">
+  <div class="kicker">ContextCon · Remember Everything — HackerEarth × Yugabyte / Meko</div>
+  <div class="spacer"></div>
+  <h1 class="display">Mnemex</h1>
+  <div class="tag">Collective memory &amp; replayable decision traces for multi-agent teams.</div>
+  <div class="sub">One governed Meko datapack — memory, knowledge and the <em>reasoning behind decisions</em> — shared by every agent through a single MCP endpoint, persisted on YugabyteDB / Postgres.</div>
+  <div class="spacer"></div>
+  <div class="foot"><span>Solo · 100% online · Apache-2.0</span><span>github.com/DiogoCrespi/mnemex</span></div>
+</section>
+
+<!-- 2 · PROBLEM -->
+<section class="slide ink">
+  <div class="label">The problem</div>
+  <div class="rule"></div>
+  <div class="head"><h2 class="serif">Multi-agent systems <span class="em">forget.</span></h2></div>
+  <div class="cols">
+    <div class="col">
+      <div class="n">01</div>
+      <h3>Cold-start re-derivation</h3>
+      <p>Every agent starts cold and re-reads the context the team already paid for — the same files, the same dead ends, the same decisions re-litigated. Wasted tokens, wasted time, divergent answers.</p>
+    </div>
+    <div class="col">
+      <div class="n">02</div>
+      <h3>“Why did it do that?” is unanswerable</h3>
+      <p>When something breaks, nobody can reconstruct <em>why</em> an agent acted — the reasoning lived in a transcript that is gone. No audit, no provenance, no replay.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Mnemex</span><span>02</span></div>
+</section>
+
+<!-- 3 · SOLUTION -->
+<section class="slide">
+  <div class="label">The solution</div>
+  <div class="rule"></div>
+  <div class="head"><h2 class="serif">One shared brain, on <span class="em">one Meko datapack.</span></h2></div>
+  <div class="body">Claude, Cursor, Codex — and a browser / computer-use agent — read and write the <em>same</em> governed datapack through one MCP endpoint. Mnemex adds a thin decision-trace layer on top of Meko’s primitives, so any agent (or a human) can ask what we know, <em>why</em> we decided it, and replay the chain.</div>
+  <div class="pills">
+    <span class="pill">record_decision</span>
+    <span class="pill">recall</span>
+    <span class="pill">why()</span>
+    <span class="pill">replay</span>
+  </div>
+  <div class="foot"><span>Mnemex</span><span>03</span></div>
+</section>
+
+<!-- 4 · ARCHITECTURE -->
+<section class="slide muted">
+  <div class="label">Architecture — feasibility at a glance</div>
+  <div class="rule thin"></div>
+  <div class="arch">
+    <div class="tier">
+      <div class="node"><div class="t">Claude</div><div class="s">MCP client</div></div>
+      <div class="node"><div class="t">Cursor</div><div class="s">MCP client</div></div>
+      <div class="node"><div class="t">Codex / workers</div><div class="s">MCP client</div></div>
+      <div class="node"><div class="t">Browser agent</div><div class="s">computer-use</div></div>
+    </div>
+    <div class="arrow">│ &nbsp; one MCP endpoint &nbsp; │</div>
+    <div class="tier">
+      <div class="node hero wide"><div class="t">Mnemex MCP server · decision-trace layer</div><div class="s">record · recall · why · replay · provenance graph</div></div>
+    </div>
+    <div class="arrow">│ &nbsp; Meko MCP + Datapack API &nbsp; │</div>
+    <div class="tier">
+      <div class="node wide"><div class="t">Meko datapacks</div><div class="s">memory · knowledge · traces · artifacts — relational + vector + graph</div></div>
+    </div>
+    <div class="arrow">│</div>
+    <div class="tier">
+      <div class="node wide"><div class="t">YugabyteDB / Postgres</div><div class="s">one governed, multi-writer source of truth</div></div>
+    </div>
+  </div>
+  <div class="archcap">Mnemex does not reinvent storage — Meko <em>is</em> the context layer. Mnemex adds the reasoning on top.</div>
+  <div class="foot"><span>Mnemex</span><span>04</span></div>
+</section>
+
+<!-- 5 · LIVE ON MEKO (30%) -->
+<section class="slide">
+  <div class="label">Live on Meko · 30% of the rubric</div>
+  <div class="rule"></div>
+  <div class="head"><h2 class="serif">Not a mock — a <span class="em">real remote datapack</span> over MCP.</h2></div>
+  <div class="term">
+<span class="d"># npm run demo</span><br>
+[mnemex] Meko: <b>remote (mcp.mekodata.ai)</b>, datapack=mnemex-demo<br>
+<span class="w">STEP 1</span> Orchestrator records a decision<br>
+&nbsp;&nbsp;→ written back to Meko as an item <b>(mode=remote)</b><br>
+<span class="w">STEP 2</span> Cold worker recalls via Meko <b>context_search [mode=remote]</b><br>
+<span class="w">STEP 3</span> Worker records a follow-up that <b>supersedes</b> the first
+  </div>
+  <div class="body" style="margin-top:22px">One datapack, multiple writers — literal shared memory. Rationales are written back as Meko items, so they become vector-searchable by the whole team.</div>
+  <div class="foot"><span>Mnemex</span><span>05</span></div>
+</section>
+
+<!-- 6 · TWO DOMAINS -->
+<section class="slide">
+  <div class="label">Two domains · one datapack</div>
+  <div class="rule"></div>
+  <div class="cols" style="margin-top:46px">
+    <div class="col">
+      <div class="n">A</div>
+      <h3>Code agents — shared memory + decision traces</h3>
+      <p>record / recall / why / replay. Every consequential action is a <em>DecisionRecord</em>: options weighed, chosen option, rationale, evidence pointers, and supersedes / depends-on edges — a graph you can audit and replay across agents.</p>
+    </div>
+    <div class="col">
+      <div class="n">B</div>
+      <h3>Browser agents — screen + affordance memory</h3>
+      <p>Recognise a screen from a ~25-token text skeleton instead of a ~2,765-token screenshot, know what a control does before clicking, and avoid navigation loops — all on the <em>same</em> datapack.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Mnemex</span><span>06</span></div>
+</section>
+
+<!-- 7 · IMPACT (25%) -->
+<section class="slide ink">
+  <div class="label">Measured impact · 25% of the rubric</div>
+  <div class="rule"></div>
+  <div class="stats">
+    <div class="stat"><div class="v">94.5%</div><div class="k">fewer input tokens on recall vs. re-deriving a decision (code agent)</div></div>
+    <div class="stat"><div class="v">97.2%</div><div class="k">fewer vision tokens on screen recall vs. screenshots (browser agent)</div></div>
+  </div>
+  <div class="substats">
+    <div class="substat"><div class="v">79–221</div><div class="k">tokens recalled vs. ~3,000–5,000 re-derived per cold start</div></div>
+    <div class="substat"><div class="v">~5.7M</div><div class="k">tokens saved / month — a modest 50-cold-start/day team</div></div>
+    <div class="substat"><div class="v">stacked</div><div class="k">both savings on one datapack — code + GUI together</div></div>
+  </div>
+  <div class="note">Recall costs are <em>measured</em> (<span style="font-family:var(--mono)">npm run impact</span>); baselines are modelled from this repo’s seeded benchmark and Yugabyte’s published Meko result (216k → 2.4k tokens, “up to 90% fewer input tokens”). Measured and modelled figures are kept strictly separate.</div>
+  <div class="foot"><span>Mnemex</span><span>07</span></div>
+</section>
+
+<!-- 8 · RUBRIC FIT -->
+<section class="slide">
+  <div class="label">Why it fits the rubric</div>
+  <div class="rule"></div>
+  <table class="rub">
+    <tr><td class="w">30%</td><td class="c">Meko / shared context + Postgres</td><td class="d">The spine, not a bolt-on: one datapack, multi-writer, validated <em>live</em> against remote Meko over MCP on YugabyteDB.</td></tr>
+    <tr><td class="w">25%</td><td class="c">Impact / utility</td><td class="d">Two universal pains solved; savings stack to ~94% / ~97%. Works with Claude, Cursor, Codex today.</td></tr>
+    <tr><td class="w">20%</td><td class="c">Technical execution</td><td class="d">Typed TS MCP server, relational schema, two-agent live demo, dashboard, tests, public repo (Apache-2.0).</td></tr>
+    <tr><td class="w">15%</td><td class="c">Innovation</td><td class="d">The decision-trace graph stores <em>reasoning</em> — rejected options, evidence, supersedes edges — not just facts.</td></tr>
+    <tr><td class="w">10%</td><td class="c">Video + docs</td><td class="d">Muted screencast (EN + PT-BR, &lt;5 min) + README, ARCHITECTURE, RUBRIC_MAP, IMPACT.</td></tr>
+  </table>
+  <div class="foot"><span>Mnemex</span><span>08</span></div>
+</section>
+
+<!-- 9 · LINKS -->
+<section class="slide muted">
+  <div class="label">See it run</div>
+  <div class="rule"></div>
+  <div class="links">
+    <div class="linkrow"><div class="k">Repository</div><div class="val">github.com/DiogoCrespi/mnemex</div></div>
+    <div class="linkrow"><div class="k">Demo video</div><div class="val">github.com/DiogoCrespi/mnemex<span class="mut">/blob/main/docs/mnemex-demo.mp4</span> <span class="mut">· EN + PT-BR · muted · &lt;5 min</span></div></div>
+    <div class="linkrow"><div class="k">Run it</div><div class="val">cp .env.example .env <span class="mut">&amp;&amp;</span> npm run demo <span class="mut"># mode=remote</span></div></div>
+    <div class="linkrow"><div class="k">License</div><div class="val">Apache-2.0 <span class="mut">· solo · 100% online</span></div></div>
+  </div>
+  <div class="foot"><span>Mnemex</span><span>09</span></div>
+</section>
+
+<!-- 10 · CLOSE -->
+<section class="slide ink close">
+  <div class="kicker">Mnemex · ContextCon</div>
+  <div class="spacer"></div>
+  <h1>One governed datapack. Two agents.<br>An <span class="em">auditable memory of why.</span></h1>
+  <div class="spacer"></div>
+  <div class="foot"><span>github.com/DiogoCrespi/mnemex</span><span>Apache-2.0 · 2027</span></div>
+</section>
+
+</body>
+</html>

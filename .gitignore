@@ -16,3 +16,6 @@ docs/reel/out/
 # caption-style A/B scratch images
 docs/reel/v*.png
 docs/reel/legenda-variacoes.png
+
+# submission source zip (regenerated via git archive)
+mnemex-source.zip
