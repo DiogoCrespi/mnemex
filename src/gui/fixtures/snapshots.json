@@ -1,0 +1,110 @@
+{
+  "home": {
+    "role": "document",
+    "name": "",
+    "children": [
+      {
+        "role": "generic",
+        "name": "",
+        "children": [
+          {
+            "role": "navigation",
+            "name": "Main",
+            "children": [
+              {
+                "role": "link",
+                "name": "Home",
+                "children": []
+              },
+              {
+                "role": "link",
+                "name": "Docs",
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "main",
+            "name": "",
+            "children": [
+              {
+                "role": "heading",
+                "name": "Welcome to Acme Docs",
+                "children": []
+              },
+              {
+                "role": "generic",
+                "name": "",
+                "children": []
+              },
+              {
+                "role": "link",
+                "name": "Get Started",
+                "children": []
+              },
+              {
+                "role": "searchbox",
+                "name": "Search docs",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "docs": {
+    "role": "document",
+    "name": "",
+    "children": [
+      {
+        "role": "generic",
+        "name": "",
+        "children": [
+          {
+            "role": "navigation",
+            "name": "Main",
+            "children": [
+              {
+                "role": "link",
+                "name": "Home",
+                "children": []
+              },
+              {
+                "role": "link",
+                "name": "Docs",
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "main",
+            "name": "",
+            "children": [
+              {
+                "role": "heading",
+                "name": "Getting Started",
+                "children": []
+              },
+              {
+                "role": "generic",
+                "name": "",
+                "children": []
+              },
+              {
+                "role": "link",
+                "name": "Back home",
+                "children": []
+              },
+              {
+                "role": "button",
+                "name": "Copy example",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

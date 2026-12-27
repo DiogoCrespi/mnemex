@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mnemex — demo reel</title>
+<style>
+  :root{
+    --paper:#f4f2ec; --surface:#ffffff; --surface-muted:#eceae2;
+    --border:#dcd8cd; --border-strong:#c4bfb1;
+    --ink:#161a1d; --ink-soft:#4e565e; --ink-faint:#787f86;
+    --accent:#0e5a6d; --accent-soft:#e6f2f5;
+    --ok:#1b6b43; --ok-bg:#e7f4ed; --warn:#a64b17; --warn-bg:#fcf0e6;
+    --danger:#b42318; --danger-bg:#fdeceb;
+    --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+    --sans:"Inter","IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"DejaVu Sans",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#0b0d0f;}
+  #stage{position:fixed;left:0;top:0;width:1920px;height:1080px;background:var(--paper);
+    color:var(--ink);font:16px/1.55 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;}
+  #brand{position:absolute;left:72px;top:48px;display:flex;align-items:center;gap:13px;z-index:5;}
+  #brand .mark{width:34px;height:34px;border-radius:8px;background:var(--ink);color:var(--paper);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;font-family:var(--mono);}
+  #brand .t1{font-weight:650;font-size:17px;letter-spacing:.1px}
+  #brand .t2{font-size:12.5px;color:var(--ink-faint);margin-top:1px;font-family:var(--mono)}
+  #stack{position:absolute;right:72px;top:54px;display:flex;gap:18px;z-index:5;font-family:var(--mono);font-size:12.5px;color:var(--ink-faint)}
+  #stack b{color:var(--ink-soft);font-weight:600}
+  #screen{position:absolute;left:72px;right:72px;top:118px;bottom:206px;}
+  .scene{position:absolute;inset:0;opacity:0;transition:opacity .4s ease;}
+  .scene.on{opacity:1}
+  /* terminal */
+  .term{position:absolute;inset:0;background:#12171c;border-radius:14px;border:1px solid #28323a;
+    box-shadow:0 20px 50px rgba(10,20,30,.20);overflow:hidden;display:flex;flex-direction:column}
+  .term .bar{height:42px;background:#192027;border-bottom:1px solid #263038;display:flex;align-items:center;
+    gap:8px;padding:0 18px;flex:0 0 auto}
+  .term .bar i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .term .bar .r{background:#ec6a5e}.term .bar .y{background:#f4bf4f}.term .bar .g{background:#61c454}
+  .term .bar .ttl{margin-left:12px;color:#76848f;font:12.5px var(--mono)}
+  .term .body{flex:1;padding:28px 32px;font:19.5px/1.78 var(--mono);color:#c9dde4;white-space:pre-wrap;overflow:hidden}
+  .term .body .ln{display:block;min-height:1.78em}
+  .term .body .muted{color:#67798a}.term .body .cmd{color:#8fd3ff}.term .body .ok{color:#79e2a8}
+  .term .body .score{color:#ffd27a}.term .body .warn{color:#ffb073}.term .body .accent{color:#86d9ea}
+  .term .body .dim{color:#8498a4}
+  .cur{display:inline-block;width:9px;height:20px;background:#79e2a8;vertical-align:-3px;margin-left:1px;
+    animation:bl 1.05s steps(1) infinite}
+  @keyframes bl{50%{opacity:0}}
+  /* title cards — editorial, restrained */
+  .card{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;max-width:1360px}
+  .card .rule{width:52px;height:3px;background:var(--accent);margin-bottom:30px}
+  .card .kick{font:600 17px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:26px}
+  .card .head{font-size:52px;line-height:1.12;font-weight:680;letter-spacing:-.6px;color:var(--ink)}
+  .card .head .em{color:var(--accent)}
+  .card .deck{font-size:23px;line-height:1.5;color:var(--ink-soft);margin-top:30px;max-width:1140px;font-weight:420}
+  /* dashboard mock */
+  .dash{position:absolute;inset:0;background:var(--surface);border-radius:14px;border:1px solid var(--border);
+    box-shadow:0 20px 50px rgba(30,30,20,.12);overflow:hidden;display:flex;flex-direction:column}
+  .dash .top{height:56px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 24px;background:var(--surface)}
+  .dash .top .d{font-weight:680;font-size:17px}
+  .dash .top .tabs{display:flex;gap:2px;margin-left:10px}
+  .dash .top .tab{padding:7px 14px;font-size:14px;color:var(--ink-faint);border-bottom:2px solid transparent}
+  .dash .top .tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .dash .grid{flex:1;display:grid;grid-template-columns:37% 63%;min-height:0}
+  .dash .col{padding:24px 26px;overflow:hidden}
+  .dash .col.left{border-right:1px solid var(--border);background:var(--paper)}
+  .dash .h{font:600 12.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:15px}
+  .dcard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:15px 17px;margin-bottom:12px;transition:box-shadow .25s,border-color .25s}
+  .dcard.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .dcard .title{font-weight:640;font-size:16.5px}
+  .dcard .meta{font-size:13px;color:var(--ink-soft);margin-top:5px}
+  .chip{font:600 11px var(--mono);padding:2px 9px;border-radius:999px;display:inline-block}
+  .chip.sup{background:var(--warn-bg);color:var(--warn);border:1px solid #f0d3bd}
+  .chip.open{background:var(--ok-bg);color:var(--ok);border:1px solid #c7e6d3}
+  .why .q{font-size:14px;color:var(--ink-faint);margin-bottom:4px;font-family:var(--mono)}
+  .why .big{font-size:24px;font-weight:700;line-height:1.25;margin-bottom:20px}
+  .opt{padding:12px 16px;border-radius:9px;border:1px solid var(--border);margin-bottom:11px;font-size:16.5px}
+  .opt.chosen{background:var(--ok-bg);border-color:#c7e6d3}
+  .opt.chosen b{color:var(--ok)}
+  .opt.rej{background:var(--danger-bg);border-color:#f0cfca;color:var(--danger)}
+  .opt.rej .st{text-decoration:line-through;opacity:.8}
+  .ev{margin-top:18px;background:var(--surface-muted);border:1px solid var(--border);border-radius:10px;padding:14px 17px}
+  .ev .el{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-faint);margin-bottom:6px}
+  .ev .ei{font-size:15.5px}
+  .edge{margin-top:18px;font-family:var(--mono);font-size:15px;color:var(--accent);background:var(--accent-soft);
+    border:1px solid #cfe6ec;border-radius:9px;padding:12px 16px}
+  .rquery{font-family:var(--mono);font-size:16px;background:var(--paper);border:1px solid var(--border-strong);
+    border-radius:9px;padding:13px 16px;color:var(--ink);margin-bottom:6px}
+  .hit{display:flex;gap:14px;align-items:baseline;padding:13px 2px;border-bottom:1px solid var(--border)}
+  .hit .sc{font:700 15px var(--mono);color:var(--accent);min-width:60px}
+  .hit .kd{font:600 11px var(--mono);text-transform:uppercase;color:var(--ink-faint);min-width:84px}
+  .hit .tx{font-size:16px}
+  .reveal{opacity:0;transform:translateY(5px);transition:opacity .28s ease,transform .28s ease}
+  .reveal.show{opacity:1;transform:none}
+  /* caption */
+  #cap{position:absolute;left:72px;right:72px;bottom:86px;min-height:88px}
+  #cap .c{position:absolute;left:0;right:0;opacity:0;transition:opacity .3s;font-size:29px;line-height:1.42;
+    font-weight:600;color:var(--ink)}
+  #cap .c.on{opacity:1}
+  #cap .c .q{color:var(--accent)}
+  #pbar{position:absolute;left:72px;right:72px;bottom:54px;height:4px;background:var(--surface-muted);border-radius:3px;overflow:hidden}
+  #pfill{height:100%;width:0;background:var(--accent)}
+  #chap{position:absolute;right:72px;bottom:30px;font:600 12.5px var(--mono);color:var(--ink-faint)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="brand"><div class="mark">M</div><div><div class="t1">Mnemex</div><div class="t2">shared memory · a memory of why</div></div></div>
+  <div id="stack"><span>on <b>Meko</b> + <b>YugabyteDB</b></span><span><b>MCP</b> · Node/TS</span></div>
+  <div id="screen"></div>
+  <div id="cap"></div>
+  <div id="pbar"><div id="pfill"></div></div>
+  <div id="chap"></div>
+</div>
+<script>
+const T=(cls,txt)=>({cls,txt});
+const term=(ttl,lines)=>({kind:'term',ttl,lines});
+
+const SCENES=[
+ {t0:0,t1:9000,chap:'The problem',kind:'card',
+  card:{kick:'ContextCon — Remember Everything',
+        head:['Agents forget what the team already ',{em:'knows'},'.'],
+        deck:'Code agents re-derive it. Browser agents re-screenshot it and loop. Mnemex gives both one shared memory, on Meko.'},
+  caps:[[1200,9000,'Agents forget, re-derive, and re-screenshot — every cold start burns tokens.']]},
+
+ {t0:9000,t1:20000,chap:'Setup',kind:'term',
+  term:term('agent-a — npm run demo',[
+    T('cmd','$ npm run demo'),
+    T('muted','> mnemex@0.1.0 demo   (tsx src/agents/demo.ts)'),
+    T('dim',''),
+    T('accent','[mnemex] db engine: pglite (embedded Postgres)'),
+    T('accent','[mnemex] Meko datapack = mnemex-demo   (context layer on YugabyteDB, via MCP)'),
+  ]),
+  caps:[[9600,20000,'Every agent talks to one Meko datapack over a single MCP endpoint.']]},
+
+ {t0:20000,t1:33000,chap:'Record',kind:'term',
+  term:term('agent-a — orchestrator (Claude)',[
+    T('dim','# STEP 1 — record a decision into the shared datapack'),
+    T('ok','recorded decision 70720ed0  →  written back to Meko as a searchable item'),
+    T('dim',''),
+    T('dim','  decision : Persist agent memory in Meko datapack, not local files'),
+    T('dim','  rejected : Local per-agent files  (not shared; each agent re-derives)'),
+  ]),
+  caps:[[20600,33000,'An orchestrator records a decision — with the rejected option and its evidence.']]},
+
+ {t0:33000,t1:50000,chap:'Recall',kind:'term',
+  term:term('agent-b — worker (Cursor), cold start',[
+    T('dim','# STEP 2 — a different agent cold-starts and RECALLs'),
+    T('cmd','recall("where do we store shared memory for the agents?")'),
+    T('dim','  via Meko context_search:'),
+    T('score','  [0.823]  knowledge   Benchmark: local file memory causes cold-start re-derivation'),
+    T('score','  [0.545]  decision    Persist agent memory in Meko datapack, not local files'),
+    T('ok','  → did NOT re-derive.  ~220 tokens recalled vs ~3–5k re-read  (~94% cut).'),
+  ]),
+  caps:[[33600,50000,'A second agent cold-starts and recalls the reasoning instead of re-deriving it.']]},
+
+ {t0:50000,t1:62000,chap:'Supersede',kind:'term',
+  term:term('agent-b — builds on the recall',[
+    T('dim','# STEP 3 — record a follow-up that SUPERSEDES the first'),
+    T('ok','recorded decision d3089c04  (supersedes 70720ed0)'),
+    T('dim','  Expose Meko memory to all agents through one MCP endpoint'),
+    T('dim',''),
+    T('accent','Mnemex writes a typed graph edge and flips the old status automatically.'),
+  ]),
+  caps:[[50600,62000,'The worker builds on what it recalled — a decision that supersedes the first.']]},
+
+ {t0:62000,t1:85000,chap:'why() — audit',kind:'why',
+  caps:[[62400,74000,'why() reconstructs the full reasoning — including the ',{q:'rejected'},' option.'],
+        [74000,85000,'Evidence points into real Meko items; the edge shows what superseded it.']]},
+
+ {t0:85000,t1:96000,chap:'Recall in the UI',kind:'recall',
+  caps:[[85400,96000,'The same memory is one search away — Meko context_search, from the dashboard.']]},
+
+ {t0:96000,t1:119000,chap:'Browser agent',kind:'term',
+  term:term('agent-a — npm run demo:gui   (real headless Chromium)',[
+    T('dim','# a browser agent joins the SAME datapack and explores'),
+    T('dim','A sees "Home" → scr_b223b0d2  (4 controls, skeleton ~25 tokens)'),
+    T('dim','A: Home --[get started]--> Getting Started'),
+    T('dim','A: Getting Started --[back home]--> Home'),
+    T('warn','  ⚠ loop: screen already visited this run (cycle length 2)'),
+    T('warn','  ⚠ loop: re-traversing the same transition — the agent is oscillating'),
+  ]),
+  caps:[[96600,119000,'A browser agent explores blindly — and walks straight into a navigation loop.']]},
+
+ {t0:119000,t1:147000,chap:'Cold, no screenshots',kind:'term',
+  term:term('agent-b — COLD start, recognises from memory',[
+    T('dim','# STEP 2 — Agent B cold-starts: recognises screens, NO screenshots'),
+    T('ok','B recognises scr_b223b0d2 ("Home") from memory — NO screenshot'),
+    T('dim','   known: link:get started → Getting Started'),
+    T('ok','B recognises scr_e0a683fb ("Getting Started") from memory — NO screenshot'),
+    T('dim','   known: link:back home → Home'),
+    T('warn','  ⚠ loop avoided: B stops instead of oscillating Home↔Docs like A did'),
+  ]),
+  caps:[[119600,147000,'Agent B recognises every screen from the text skeleton alone — and avoids the loop.']]},
+
+ {t0:147000,t1:169000,chap:'One datapack, two domains',kind:'term',
+  term:term('cross-domain recall  +  token savings',[
+    T('dim','# STEP 3 — ONE datapack, two domains'),
+    T('accent','recall("where do we store shared memory?")   → the CODE agent\u2019s decision'),
+    T('accent','recallScreen(scr_b223b0d2)                   → the BROWSER agent\u2019s screen memory'),
+    T('dim',''),
+    T('dim','vision tokens avoided (3 screens @ 2765/shot) : 8295'),
+    T('dim','skeleton tokens Agent B actually read         :  230'),
+    T('ok','net vision tokens saved: 8065  →  97.2%   (stacks on the ~94% decision cut)'),
+  ]),
+  caps:[[147600,169000,'One datapack holds both domains. Vision cost down ',{q:'97.2%'},' — measured, not modelled.']]},
+
+ {t0:169000,t1:181000,chap:'Why Meko',kind:'card',
+  card:{kick:'Challenge 01 · 07 · 08',
+        head:['One datapack. Two agents. A memory of ',{em:'why'},'.'],
+        deck:'Code reasoning and browser screen-memory share one multi-writer Meko datapack on YugabyteDB, through a single MCP endpoint.'},
+  caps:[[169600,181000,'Mnemex — shared memory with an auditable record of why, on Meko + YugabyteDB.']]},
+];
+const TOTAL=SCENES[SCENES.length-1].t1;
+
+const screen=document.getElementById('screen'),capEl=document.getElementById('cap'),
+      pfill=document.getElementById('pfill'),chap=document.getElementById('chap');
+const built=new Map();
+
+function buildCard(c){
+  const d=document.createElement('div');d.className='scene';
+  const inner=document.createElement('div');inner.className='card';
+  let head='';c.card.head.forEach(x=>head+=(typeof x==='string')?x:`<span class="em">${x.em}</span>`);
+  inner.innerHTML=`<div class="rule"></div><div class="kick">${c.card.kick}</div><div class="head">${head}</div><div class="deck">${c.card.deck}</div>`;
+  d.appendChild(inner);return d;
+}
+function buildTerm(c){
+  const d=document.createElement('div');d.className='scene';
+  const t=document.createElement('div');t.className='term';
+  t.innerHTML=`<div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="ttl">${c.term.ttl}</span></div>`;
+  const body=document.createElement('div');body.className='body';
+  const lines=[];let cum=0;
+  c.term.lines.forEach(l=>{const s=document.createElement('span');s.className='ln '+(l.cls||'');body.appendChild(s);
+    const len=l.txt.length+1; lines.push({s,txt:l.txt,len,start:cum}); cum+=len;});
+  t.appendChild(body);d.appendChild(t);d._lines=lines;d._chars=cum;return d;
+}
+function buildWhy(){
+  const d=document.createElement('div');d.className='scene';
+  d.innerHTML=`<div class="dash"><div class="top"><div class="d">Mnemex</div>
+    <div class="tabs"><div class="tab active">Decision timeline</div><div class="tab">Recall</div><div class="tab">Replay</div></div></div>
+    <div class="grid"><div class="col left"><div class="h">Decision timeline</div>
+      <div class="dcard sel"><div class="title">Persist agent memory in Meko datapack</div><div class="meta">by claude-orchestrator · <span class="chip sup">superseded</span></div></div>
+      <div class="dcard"><div class="title">Expose Meko memory through one MCP endpoint</div><div class="meta">by cursor-worker-1 · <span class="chip open">open</span></div></div>
+    </div><div class="col why">
+      <div class="q reveal" id="wq">question</div>
+      <div class="big reveal" id="wb">Where should the team store shared memory so every agent can read it?</div>
+      <div class="opt chosen reveal" id="wo1"><b>✓ CHOSEN</b> &nbsp;Meko datapack over YugabyteDB</div>
+      <div class="opt rej reveal" id="wo2">✗ rejected &nbsp;<span class="st">Local per-agent files</span> &nbsp;— not shared; each agent re-derives</div>
+      <div class="ev reveal" id="wev"><div class="el">Evidence · from the Meko datapack</div><div class="ei">(knowledge) Benchmark: local file memory causes cold-start re-derivation</div></div>
+      <div class="edge reveal" id="wed">⟵ superseded by “Expose Meko memory through one MCP endpoint” (d3089c04)</div>
+    </div></div></div>`;
+  d._steps=['wq','wb','wo1','wo2','wev','wed'].map(id=>d.querySelector('#'+id));return d;
+}
+function buildRecall(){
+  const d=document.createElement('div');d.className='scene';
+  d.innerHTML=`<div class="dash"><div class="top"><div class="d">Mnemex</div>
+    <div class="tabs"><div class="tab">Decision timeline</div><div class="tab active">Recall</div><div class="tab">Replay</div></div></div>
+    <div class="grid" style="grid-template-columns:100%"><div class="col"><div class="h">Recall · Meko context_search over the governed datapack</div>
+      <div class="rquery reveal" id="rq">where do we store shared memory?</div>
+      <div class="hit reveal" id="r1"><span class="sc">0.823</span><span class="kd">knowledge</span><span class="tx">Benchmark: local file memory causes cold-start re-derivation</span></div>
+      <div class="hit reveal" id="r2"><span class="sc">0.545</span><span class="kd">decision</span><span class="tx">Persist agent memory in Meko datapack, not local files</span></div>
+      <div class="hit reveal" id="r3"><span class="sc">0.512</span><span class="kd">decision</span><span class="tx">Expose Meko memory to all agents through one MCP endpoint</span></div>
+    </div></div></div>`;
+  d._steps=['rq','r1','r2','r3'].map(id=>d.querySelector('#'+id));return d;
+}
+
+SCENES.forEach((c,i)=>{
+  let el=c.kind==='card'?buildCard(c):c.kind==='term'?buildTerm(c):c.kind==='why'?buildWhy():buildRecall();
+  el.dataset.i=i;screen.appendChild(el);built.set(i,el);
+  (c.caps||[]).forEach(cp=>{const s=document.createElement('div');s.className='c';
+    let html='';cp.slice(2).forEach(x=>html+=(typeof x==='string')?x:`<span class="q">${x.q}</span>`);
+    s.innerHTML=html;s.dataset.t0=cp[0];s.dataset.t1=cp[1];capEl.appendChild(s);});
+});
+
+function renderTerm(el,p){
+  // natural stream: reveal characters over first 72% of the scene, then hold with blinking cursor
+  const reveal=Math.min(1,p/0.72);
+  const shownChars=Math.floor(reveal*el._chars);
+  let cursorLine=-1;
+  el._lines.forEach((L,i)=>{
+    const avail=shownChars-L.start;
+    if(avail<=0){ if(L.s.firstChild) L.s.textContent=''; }
+    else if(avail>=L.txt.length){ if(L.s.textContent!==L.txt) L.s.textContent=L.txt; }
+    else { L.s.textContent=L.txt.slice(0,avail); cursorLine=i; }
+    if(avail>0 && avail<L.len && cursorLine<0) cursorLine=i;
+  });
+  // place cursor at the frontier (last line currently being typed, or last full line while holding)
+  el._lines.forEach(L=>{const c=L.s.querySelector('.cur');if(c)c.remove();});
+  let ci=cursorLine;
+  if(ci<0){ for(let i=el._lines.length-1;i>=0;i--){ if(el._lines[i].s.textContent){ci=i;break;} } }
+  if(ci>=0){const cur=document.createElement('span');cur.className='cur';el._lines[ci].s.appendChild(cur);}
+}
+function renderSteps(el,p){const s=el._steps,n=s.length;s.forEach((x,i)=>x.classList.toggle('show',p>=0.06+(i/n)*0.50));}
+
+let activeI=-1;
+function frame(now){
+  const t=now-START,tt=Math.min(t,TOTAL-1);
+  pfill.style.width=(100*tt/TOTAL)+'%';
+  let cur=0;for(let i=0;i<SCENES.length;i++){if(tt>=SCENES[i].t0&&tt<SCENES[i].t1){cur=i;break;}if(tt>=SCENES[i].t1)cur=i;}
+  const c=SCENES[cur];
+  if(cur!==activeI){built.forEach((el,i)=>el.classList.toggle('on',i===cur));activeI=cur;chap.textContent=(cur+1)+' / '+SCENES.length+' · '+c.chap;}
+  const p=Math.max(0,Math.min(1,(tt-c.t0)/(c.t1-c.t0))),el=built.get(cur);
+  if(c.kind==='term')renderTerm(el,p);else if(c.kind==='why'||c.kind==='recall')renderSteps(el,p);
+  capEl.querySelectorAll('.c').forEach(s=>s.classList.toggle('on',tt>=+s.dataset.t0&&tt<+s.dataset.t1));
+  if(t<TOTAL+400)requestAnimationFrame(frame);else document.body.dataset.done='1';
+}
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);const st=document.getElementById('stage');
+  st.style.transform='scale('+s+')';st.style.transformOrigin='top left';}
+addEventListener('resize',fit);fit();
+let START=performance.now();
+addEventListener('load',()=>{START=performance.now()+250;requestAnimationFrame(frame);});
+window.__total=TOTAL;
+</script>
+</body>
+</html>

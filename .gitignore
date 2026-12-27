@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.env
+*.local
+*.log
+.DS_Store
+.mnemex-data/
+.pglite/
+
+# video recording intermediates & backups (keep final docs/*.mp4 + reel/ scripts)
+docs/reel/out/
+*.bak
+*-bak
+*-bak.mp4
+
+# caption-style A/B scratch images
+docs/reel/v*.png
+docs/reel/legenda-variacoes.png

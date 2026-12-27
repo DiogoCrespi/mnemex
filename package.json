@@ -1,0 +1,35 @@
+{
+  "name": "mnemex",
+  "version": "0.1.0",
+  "description": "Collective memory and replayable decision traces for multi-agent teams, built on Meko + YugabyteDB via MCP.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "db:init": "tsx scripts/db-init.ts",
+    "mcp": "tsx src/mcp/server.ts",
+    "demo": "tsx src/agents/demo.ts",
+    "demo:gui": "tsx src/agents/demo-gui.ts",
+    "impact": "tsx scripts/impact.ts",
+    "impact:gui": "tsx scripts/impact-gui.ts",
+    "web": "tsx web/server.ts",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "dotenv": "^16.4.5",
+    "pg": "^8.11.0",
+    "playwright": "^1.66.1",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/pg": "^8.11.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.0"
+  }
+}
