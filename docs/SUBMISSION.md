@@ -1,7 +1,7 @@
 # Mnemex — Collective Memory & Replayable Decision Traces for Multi-Agent Teams
 
 **ContextCon: Remember Everything** · HackerEarth · Yugabyte / Meko
-Team: solo · 100% online · Apache-2.0 · [public repo link] · [<5 min video link]
+Team: solo · 100% online · Apache-2.0 · Repo: https://github.com/DiogoCrespi/mnemex · Demo video (<5 min, muted, EN + PT-BR): [`docs/mnemex-demo.mp4`](https://github.com/DiogoCrespi/mnemex/blob/main/docs/mnemex-demo.mp4) · [`docs/mnemex-demo-ptbr.mp4`](https://github.com/DiogoCrespi/mnemex/blob/main/docs/mnemex-demo-ptbr.mp4)
 
 > **One line:** Mnemex gives a team of AI agents — Claude, Cursor, Codex, your own workers,
 > **and a browser/computer-use agent** — one shared brain *and a memory of why*. They write
