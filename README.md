@@ -11,6 +11,18 @@ Two domains, one datapack:
 
 ---
 
+## Demo
+
+![Mnemex dashboard — decision trace graph + why() inspector](docs/mnemex-demo.gif)
+
+**Full screencast (muted, ~70s, burned captions):**
+[▶ English](docs/mnemex-demo.mp4?raw=1) · [▶ Português (BR)](docs/mnemex-demo-ptbr.mp4?raw=1) · [pitch deck (PDF)](docs/mnemex-pitch.pdf)
+
+> The `.mp4` files stream in the browser (click **View raw** / the links above to play or download).
+> The clip above is a short loop of the live dashboard: two agents' decisions, the supersedes edge, and the `why()` inspector reconstructing the rationale + rejected option + Meko evidence.
+
+---
+
 ## The problem (judging: Impact 25%)
 
 Multi-agent systems forget. Each agent starts cold and re-derives context the team already paid for — the same files read, the same dead ends explored, the same decisions re-litigated. When something goes wrong, nobody can reconstruct *why* an agent did what it did, because the reasoning lived in a transcript that is gone.
