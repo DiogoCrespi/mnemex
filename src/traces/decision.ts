@@ -38,7 +38,14 @@ export const DecisionRecord = z.object({
 export type DecisionRecord = z.infer<typeof DecisionRecord>;
 
 /** Render a DecisionRecord as the memory text stored in Meko (so it is vector-searchable). */
-export function toMekoMemory(d: DecisionRecord): { title: string; text: string; tags: string[] } {
+/** Line that ties a decision memory to the one it replaces. Kept in the text because
+ *  Meko's `memory_get_all` returns text without metadata. */
+export const REPLACES = /^(Supersedes|Reverts) memory: (\S+)$/gm;
+
+export function toMekoMemory(
+  d: DecisionRecord,
+  replaces: Array<{ relation: "supersedes" | "reverts"; mekoItemId: string }> = [],
+): { title: string; text: string; tags: string[] } {
   const rejected = d.options.filter((o) => !o.wasChosen).map((o) => o.label);
   return {
     title: `Decision: ${d.title}`,
@@ -46,7 +53,8 @@ export function toMekoMemory(d: DecisionRecord): { title: string; text: string; 
       `Q: ${d.question}\n` +
       `Chosen: ${d.chosen}\n` +
       (rejected.length ? `Rejected: ${rejected.join(", ")}\n` : "") +
-      `Why: ${d.rationale}`,
+      `Why: ${d.rationale}` +
+      replaces.map((r) => `\n${r.relation === "reverts" ? "Reverts" : "Supersedes"} memory: ${r.mekoItemId}`).join(""),
     tags: ["decision", d.agentId],
   };
 }

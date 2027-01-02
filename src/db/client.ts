@@ -18,6 +18,7 @@
  *   PGLITE_DIR=...        (pglite persistence dir; default in-memory)
  */
 
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { getPool } from "./pool.js";
 
 export interface QueryResult<T = any> {
@@ -54,13 +55,48 @@ class PgDb implements Db {
   }
 }
 
+/**
+ * PGlite is single-process: two processes on one directory do not see each other's writes
+ * and can damage the files. Refuse the second one. Returns the release function.
+ */
+function lockDir(dir: string): () => void {
+  mkdirSync(dir, { recursive: true });
+  const file = `${dir.replace(/\/+$/, "")}.lock`;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      writeFileSync(file, String(process.pid), { flag: "wx" });
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      const pid = Number(readFileSync(file, "utf8"));
+      let alive = true;
+      try {
+        process.kill(pid, 0);
+      } catch (k) {
+        alive = (k as NodeJS.ErrnoException).code === "EPERM";
+      }
+      if (alive || attempt > 0) {
+        throw new Error(
+          `${dir} is already open in process ${pid}. Run one \`npm run mcp:http\` and connect every agent to it, or set DATABASE_URL.`,
+        );
+      }
+      rmSync(file, { force: true }); // left behind by a process that is gone
+    }
+  }
+  const release = () => rmSync(file, { force: true });
+  process.once("exit", release);
+  return release;
+}
+
 class PgliteDb implements Db {
   readonly engine = "pglite" as const;
   // Typed as any so we don't hard-depend on pglite's types at build time.
   private db: Promise<any>;
+  private release = () => {};
   constructor() {
+    const dir = process.env.PGLITE_DIR; // undefined -> in-memory
+    if (dir) this.release = lockDir(dir);
     this.db = import("@electric-sql/pglite").then(({ PGlite }) => {
-      const dir = process.env.PGLITE_DIR; // undefined -> in-memory
       return dir ? new PGlite(dir) : new PGlite();
     });
   }
@@ -76,6 +112,7 @@ class PgliteDb implements Db {
   async close(): Promise<void> {
     const db = await this.db;
     await db.close?.();
+    this.release();
   }
 }
 

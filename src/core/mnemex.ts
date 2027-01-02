@@ -13,13 +13,19 @@
  */
 
 import { getDb } from "../db/client.js";
-import { DecisionRecord, toMekoMemory } from "../traces/decision.js";
+import { DecisionRecord, REPLACES, toMekoMemory } from "../traces/decision.js";
 import type { MekoClient, MekoItem } from "../mcp/meko-client.js";
 
 export interface RecordDecisionResult {
   id: string;
   mekoItemId: string | null;
   mekoMode: "remote" | "local";
+}
+
+/** A recall hit. `status` and `replacedBy` are set when a later decision replaced it. */
+export interface RecallHit extends MekoItem {
+  status?: "superseded" | "reverted";
+  replacedBy?: { id: string; title: string };
 }
 
 export interface DecisionRow {
@@ -99,7 +105,18 @@ export class Mnemex {
     await this.ensureAgent(record.agentId);
 
     // 1. Write the rationale back into Meko so other agents can recall it.
-    const memory = toMekoMemory(record);
+    // Name the memories this one replaces, so recall can tell current from outdated.
+    const replaces = [];
+    for (const edge of record.edges) {
+      if (edge.relation !== "supersedes" && edge.relation !== "reverts") continue;
+      const { rows } = await db.query<{ meko_item_id: string | null }>(
+        `SELECT meko_item_id FROM decisions WHERE id = $1`,
+        [edge.decisionId],
+      );
+      if (!rows[0]) throw new Error(`cannot ${edge.relation}: no decision with id ${edge.decisionId}`);
+      if (rows[0].meko_item_id) replaces.push({ relation: edge.relation, mekoItemId: rows[0].meko_item_id });
+    }
+    const memory = toMekoMemory(record, replaces);
     const mekoItem = await this.meko.putItem({
       kind: "decision",
       title: memory.title,
@@ -162,8 +179,35 @@ export class Mnemex {
   }
 
   /** Semantic recall over the shared Meko datapack (cold agents retrieve instead of re-deriving). */
-  async recall(query: string, opts: { limit?: number } = {}): Promise<MekoItem[]> {
-    return this.meko.contextSearch(query, opts);
+  async recall(query: string, opts: { limit?: number } = {}): Promise<RecallHit[]> {
+    const hits = await this.meko.contextSearch(query, opts);
+    if (!hits.some((h) => h.kind === "decision")) return hits;
+
+    // Search ranks by similarity, so an outdated decision can come first. Put the decision
+    // that replaced it ahead of it, and label the old one.
+    const byId = new Map<string, MekoItem>();
+    const next = new Map<string, { id: string; status: "superseded" | "reverted" }>();
+    for (const item of await this.meko.listItems({ limit: 5000 })) {
+      byId.set(item.id, item);
+      for (const [, verb, oldId] of item.text.matchAll(REPLACES)) {
+        next.set(oldId, { id: item.id, status: verb === "Reverts" ? "reverted" : "superseded" });
+      }
+    }
+    const out = new Map<string, RecallHit>();
+    for (const hit of hits) {
+      const first = next.get(hit.id);
+      if (!first) {
+        if (!out.has(hit.id)) out.set(hit.id, hit);
+        continue;
+      }
+      let id = first.id;
+      const seen = new Set([hit.id, id]);
+      for (let n = next.get(id); n && !seen.has(n.id); n = next.get(id)) seen.add((id = n.id));
+      const current = hits.find((h) => h.id === id) ?? byId.get(id)!;
+      if (!out.has(id)) out.set(id, { ...current, kind: "decision" });
+      out.set(hit.id, { ...hit, status: first.status, replacedBy: { id, title: current.title } });
+    }
+    return [...out.values()].slice(0, opts.limit ?? 5);
   }
 
   /** Reconstruct the rationale + evidence + edge chain behind a decision. */

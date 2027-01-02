@@ -23,11 +23,14 @@
  */
 
 import "dotenv/config";
+import { createServer as createHttpServer } from "node:http";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { Mnemex } from "../core/mnemex.js";
 import { mekoFromEnv } from "./meko-client.js";
+import { getDb } from "../db/client.js";
 import { ensureSchema } from "../db/init.js";
 import { GuiMemory } from "../gui/gui-memory.js";
 import { identify, screenIdOf, controlKey, approxTokens, type DomNode } from "../gui/skeleton.js";
@@ -39,11 +42,6 @@ const DEFAULT_DATAPACK = process.env.MEKO_DATAPACK ?? "mnemex-demo";
 const meko = mekoFromEnv();
 const mnemex = new Mnemex(meko);
 const gui = new GuiMemory(meko);
-
-const server = new Server(
-  { name: "mnemex", version: "0.1.0" },
-  { capabilities: { tools: {} } },
-);
 
 const OPTION_SCHEMA = {
   type: "object",
@@ -102,7 +100,7 @@ const TOOLS = [
   {
     name: "recall",
     description:
-      "Search the shared memory via Meko context_search so a cold agent retrieves team knowledge instead of re-deriving it.",
+      "Search the shared memory via Meko context_search so a cold agent retrieves team knowledge instead of re-deriving it. A hit with `status` is outdated: follow `replacedBy`, which is listed before it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -197,8 +195,6 @@ const TOOLS = [
   },
 ];
 
-server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
-
 function ok(data: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
 }
@@ -206,117 +202,154 @@ function err(message: string) {
   return { content: [{ type: "text" as const, text: `Error: ${message}` }], isError: true };
 }
 
-server.setRequestHandler(CallToolRequestSchema, async (req) => {
-  const { name } = req.params;
-  const args = (req.params.arguments ?? {}) as Record<string, any>;
-  try {
-    switch (name) {
-      case "record_decision": {
-        const result = await mnemex.recordDecision({
-          datapack: args.datapack ?? DEFAULT_DATAPACK,
-          ...args,
-        });
-        return ok(result);
-      }
-      case "recall": {
-        const hits = await mnemex.recall(String(args.query), { limit: args.limit });
-        return ok({ query: args.query, mekoMode: mnemex.mekoMode, hits });
-      }
-      case "why": {
-        const trace = await mnemex.why(String(args.decisionId));
-        if (!trace) return err(`no decision with id ${args.decisionId}`);
-        return ok(trace);
-      }
-      case "replay_decisions": {
-        return ok(await mnemex.replayDecisions(args.datapack ?? DEFAULT_DATAPACK));
-      }
-      case "remember_screen": {
-        const { screenId, skeleton } = identify(args.tree as DomNode);
-        const item = await gui.rememberScreen({
-          screenId,
-          label: args.label,
-          url: args.url,
-          digest: skeleton.digest,
-          controlKeys: skeleton.controls.map((c) => c.key),
-          capturedBy: args.agentId ?? "gui-agent",
-        });
-        return ok({
-          screenId,
-          controls: skeleton.controls,
-          skeleton_tokens: approxTokens(skeleton.digest),
-          mekoItemId: item.id,
-          mekoMode: gui.mekoMode,
-        });
-      }
-      case "recall_screen": {
-        let screenId: string | undefined = args.screenId;
-        let skeleton = null as ReturnType<typeof identify>["skeleton"] | null;
-        if (!screenId && args.tree) {
-          const id = identify(args.tree as DomNode);
-          screenId = id.screenId;
-          skeleton = id.skeleton;
+/** One protocol server per connection; all of them share the engines above. */
+function createServer(): Server {
+  const server = new Server({ name: "mnemex", version: "0.1.0" }, { capabilities: { tools: {} } });
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
+  server.setRequestHandler(CallToolRequestSchema, async (req) => {
+    const { name } = req.params;
+    const args = (req.params.arguments ?? {}) as Record<string, any>;
+    try {
+      switch (name) {
+        case "record_decision": {
+          const result = await mnemex.recordDecision({
+            datapack: args.datapack ?? DEFAULT_DATAPACK,
+            ...args,
+          });
+          return ok(result);
         }
-        if (!screenId) return err("recall_screen needs a tree or a screenId");
-        const recall = await gui.recallScreen(screenId);
-        return ok({
-          screenId,
-          known: recall.known,
-          screen: recall.screen,
-          affordances: recall.affordances,
-          outgoing: recall.outgoing,
-          // the compact text an agent reads instead of a screenshot, when it has the tree
-          affordance_text: skeleton ? formatAffordances(skeleton, recall.affordances) : undefined,
-          skeleton_tokens: skeleton ? approxTokens(skeleton.digest) : undefined,
-        });
+        case "recall": {
+          const hits = await mnemex.recall(String(args.query), { limit: args.limit });
+          return ok({ query: args.query, mekoMode: mnemex.mekoMode, hits });
+        }
+        case "why": {
+          const trace = await mnemex.why(String(args.decisionId));
+          if (!trace) return err(`no decision with id ${args.decisionId}`);
+          return ok(trace);
+        }
+        case "replay_decisions": {
+          return ok(await mnemex.replayDecisions(args.datapack ?? DEFAULT_DATAPACK));
+        }
+        case "remember_screen": {
+          const { screenId, skeleton } = identify(args.tree as DomNode);
+          const item = await gui.rememberScreen({
+            screenId,
+            label: args.label,
+            url: args.url,
+            digest: skeleton.digest,
+            controlKeys: skeleton.controls.map((c) => c.key),
+            capturedBy: args.agentId ?? "gui-agent",
+          });
+          return ok({
+            screenId,
+            controls: skeleton.controls,
+            skeleton_tokens: approxTokens(skeleton.digest),
+            mekoItemId: item.id,
+            mekoMode: gui.mekoMode,
+          });
+        }
+        case "recall_screen": {
+          let screenId: string | undefined = args.screenId;
+          let skeleton = null as ReturnType<typeof identify>["skeleton"] | null;
+          if (!screenId && args.tree) {
+            const id = identify(args.tree as DomNode);
+            screenId = id.screenId;
+            skeleton = id.skeleton;
+          }
+          if (!screenId) return err("recall_screen needs a tree or a screenId");
+          const recall = await gui.recallScreen(screenId);
+          return ok({
+            screenId,
+            known: recall.known,
+            screen: recall.screen,
+            affordances: recall.affordances,
+            outgoing: recall.outgoing,
+            // the compact text an agent reads instead of a screenshot, when it has the tree
+            affordance_text: skeleton ? formatAffordances(skeleton, recall.affordances) : undefined,
+            skeleton_tokens: skeleton ? approxTokens(skeleton.digest) : undefined,
+          });
+        }
+        case "record_affordance": {
+          let screenId: string | undefined = args.screenId;
+          if (!screenId && args.tree) screenId = identify(args.tree as DomNode).screenId;
+          if (!screenId) return err("record_affordance needs a tree or a screenId");
+          const key = controlKey(args.control.role, args.control.name);
+          const rec = await learnAffordance(gui, {
+            screenId,
+            control: { role: args.control.role, name: args.control.name, key },
+            outcome: String(args.outcome),
+            resultingScreenId: args.resultingScreenId,
+            observedBy: args.agentId ?? "gui-agent",
+          });
+          return ok({ screenId, controlKey: key, recorded: rec });
+        }
+        case "record_transition": {
+          await gui.recordTransition({
+            fromScreenId: String(args.fromScreenId),
+            action: String(args.action),
+            toScreenId: String(args.toScreenId),
+            observedBy: args.agentId ?? "gui-agent",
+          });
+          // Stateless loop check over the path the client passes for this run.
+          const path: string[] = Array.isArray(args.recentPath) ? args.recentPath : [];
+          const detector = new LoopDetector();
+          for (const s of path) detector.step(s);
+          const report = detector.step(String(args.toScreenId), String(args.action));
+          return ok({
+            recorded: { from: args.fromScreenId, action: args.action, to: args.toScreenId },
+            loop: report.loop,
+            repeatedEdge: report.repeatedEdge,
+            warning: report.warning,
+            cycle: report.cycle,
+          });
+        }
+        default:
+          return err(`unknown tool: ${name}`);
       }
-      case "record_affordance": {
-        let screenId: string | undefined = args.screenId;
-        if (!screenId && args.tree) screenId = identify(args.tree as DomNode).screenId;
-        if (!screenId) return err("record_affordance needs a tree or a screenId");
-        const key = controlKey(args.control.role, args.control.name);
-        const rec = await learnAffordance(gui, {
-          screenId,
-          control: { role: args.control.role, name: args.control.name, key },
-          outcome: String(args.outcome),
-          resultingScreenId: args.resultingScreenId,
-          observedBy: args.agentId ?? "gui-agent",
-        });
-        return ok({ screenId, controlKey: key, recorded: rec });
-      }
-      case "record_transition": {
-        await gui.recordTransition({
-          fromScreenId: String(args.fromScreenId),
-          action: String(args.action),
-          toScreenId: String(args.toScreenId),
-          observedBy: args.agentId ?? "gui-agent",
-        });
-        // Stateless loop check over the path the client passes for this run.
-        const path: string[] = Array.isArray(args.recentPath) ? args.recentPath : [];
-        const detector = new LoopDetector();
-        for (const s of path) detector.step(s);
-        const report = detector.step(String(args.toScreenId), String(args.action));
-        return ok({
-          recorded: { from: args.fromScreenId, action: args.action, to: args.toScreenId },
-          loop: report.loop,
-          repeatedEdge: report.repeatedEdge,
-          warning: report.warning,
-          cycle: report.cycle,
-        });
-      }
-      default:
-        return err(`unknown tool: ${name}`);
+    } catch (e) {
+      return err(e instanceof Error ? e.message : String(e));
     }
-  } catch (e) {
-    return err(e instanceof Error ? e.message : String(e));
-  }
-});
+  });
+  return server;
+}
+
+/** One local address that Claude, Cursor and Codex can all use at the same time. */
+async function serveHttp(port: number) {
+  const allowed = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+  const http = createHttpServer(async (req, res) => {
+    // Only local clients: a web page must not reach this through the browser.
+    if (!allowed.has(req.headers.host ?? "") || req.headers.origin) return void res.writeHead(403).end();
+    if (req.url !== "/mcp") return void res.writeHead(404).end();
+    if (req.method !== "POST") return void res.writeHead(405, { Allow: "POST" }).end();
+    const server = createServer();
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    res.on("close", () => void server.close());
+    try {
+      await server.connect(transport);
+      await transport.handleRequest(req, res);
+    } catch (e) {
+      console.error(e);
+      if (!res.headersSent) res.writeHead(500).end();
+    }
+  });
+  await new Promise<void>((resolve, reject) => http.once("error", reject).listen(port, "127.0.0.1", resolve));
+  const stop = () => {
+    http.close();
+    http.closeAllConnections();
+    void getDb().close().finally(() => process.exit(0));
+  };
+  process.once("SIGINT", stop).once("SIGTERM", stop);
+  console.error(`[mnemex] MCP server live at http://127.0.0.1:${port}/mcp; datapack=${DEFAULT_DATAPACK}`);
+}
 
 async function main() {
   // Make sure the trace tables exist so the server is usable out of the box
   // (idempotent; against real Yugabyte this is a no-op once db:init has run).
+  const http = process.argv.includes("--http");
+  if (http && !process.env.DATABASE_URL) process.env.PGLITE_DIR ||= ".mnemex-data";
   await ensureSchema();
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+  if (http) return serveHttp(Number(process.env.MNEMEX_MCP_PORT || 8788));
+  await createServer().connect(new StdioServerTransport());
   console.error(
     `[mnemex] MCP server live (stdio). tools: ${TOOLS.map((t) => t.name).join(", ")}; datapack=${DEFAULT_DATAPACK}`,
   );

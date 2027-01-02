@@ -11,6 +11,7 @@
     "build": "tsc -p tsconfig.json",
     "db:init": "tsx scripts/db-init.ts",
     "mcp": "tsx src/mcp/server.ts",
+    "mcp:http": "tsx src/mcp/server.ts --http",
     "demo": "tsx src/agents/demo.ts",
     "demo:gui": "tsx src/agents/demo-gui.ts",
     "impact": "tsx scripts/impact.ts",

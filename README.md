@@ -20,7 +20,7 @@ Two domains, one datapack:
 
 ---
 
-## The problem (judging: Impact 25%)
+## The problem
 
 Multi-agent systems forget. Each agent starts cold and re-derives context the team already paid for — the same files read, the same dead ends explored, the same decisions re-litigated. When something goes wrong, nobody can reconstruct *why* an agent did what it did, because the reasoning lived in a transcript that is gone.
 
@@ -30,7 +30,7 @@ Mnemex fixes both:
 
 This directly answers the hackathon's two open challenges: **auditability** and **token efficiency** (agents stop re-reading what the team already summarized).
 
-## Why it's built on Meko (judging: Meko/shared-context + Postgres 30%)
+## Why it's built on Meko
 
 Mnemex does **not** reinvent storage. It uses Meko as its context layer exactly as the challenge requires:
 
@@ -79,14 +79,15 @@ too, as a second domain on the *same* datapack (new tools: `remember_screen`, `r
 `npm run demo:gui` shows Agent A (browser) exploring a site and walking into a Home↔Docs loop,
 then Agent B cold-starting, recognising every screen from the stored skeleton **without a
 screenshot**, following the known transitions, and **avoiding the loop** — all while the code
-agent's decision traces sit in the same datapack. Measured in that run: **97% fewer vision
-tokens** (see `npm run impact:gui`). This is all **new, cross-platform code** written for this
+agent's decision traces sit in the same datapack. In that run the cold agent reads 232 tokens of
+text. Three 1080p screenshots would cost about 8,295 by the published formula, so the estimated
+saving is 97% (see `npm run impact:gui`). This is all **new, cross-platform code** written for this
 hackathon (Playwright/Chromium on Linux/Mac/Win); it is *inspired by* — not copied from — the
 author's prior Windows-only screen-control work, which is not used here.
 
 ### Mapping to the ContextCon challenges
 - **Challenge 01 (shared memory across agents)** — two different agent *kinds* read/write one datapack.
-- **Challenge 07 / 08 (token efficiency & agent context)** — decision-recall (~94% fewer input tokens) **and** vision-recall (~97% fewer screenshot tokens) stack on one store.
+- **Challenge 07 / 08 (token efficiency & agent context)** — a recall costs about 235 tokens, counted from the demo text. The savings (~94% and ~97%) are estimates: they compare with an assumed 4,000 tokens of re-reading and with the screenshot formula, not with a measured agent run.
 - **Best use of shared memory** — governed, multi-writer, multi-domain datapack is literal shared memory.
 
 ## Quick start
@@ -103,7 +104,8 @@ npm run demo:gui             # NEW: code agent + browser/GUI agent sharing ONE d
 npm run impact               # measure tokens saved by recall vs. re-derivation (see docs/IMPACT.md)
 npm run impact:gui           # NEW: measure VISION tokens saved (skeleton vs screenshot)
 npm run web                  # read-only dashboard at http://localhost:8787 (seeds itself)
-npm run mcp                  # the Mnemex MCP server over stdio (8 tools)
+npm run mcp:http             # one MCP address for every agent: http://127.0.0.1:8788/mcp (8 tools)
+npm run mcp                  # the same server over stdio, for a single agent
 ```
 
 `npm run demo:gui` drives **real headless Chromium** (Playwright) over a local fixture site
@@ -111,6 +113,21 @@ when the browser binary is present (`npx playwright install chromium`), and **tr
 falls back** to replaying saved DOM snapshots through the identical pipeline when it isn't —
 so it always runs for a judge, browser or no browser. The banner states which path ran.
 `npm run impact:gui` is browser-free and deterministic by design.
+
+### Several agents, one memory
+
+Start `npm run mcp:http` once and give every agent the same address. For Claude Code:
+
+```bash
+claude mcp add --transport http mnemex http://127.0.0.1:8788/mcp
+```
+
+Cursor and any other client that supports HTTP MCP servers use the same URL. Agents see each
+other's writes immediately, and the data stays in `.mnemex-data` between runs. The server only
+accepts local clients.
+
+When a decision has been superseded or reverted, `recall` lists the current one first and marks the
+old one with `status` and `replacedBy`. `test/shared.test.ts` checks this with two connected agents.
 
 ### Going live on real Meko + YugabyteDB
 
@@ -120,8 +137,9 @@ npm run db:init              # applies src/db/schema.sql to your Yugabyte/Postgr
 ```
 
 - **DB engine** is auto-selected: `DATABASE_URL` set → real Postgres/YugabyteDB (via `pg`);
-  otherwise → embedded PGlite. Force with `MNEMEX_DB=pg|pglite`. Set `PGLITE_DIR` to persist
-  the embedded store across processes (so the MCP server, demo and dashboard share data).
+  otherwise → embedded PGlite. Force with `MNEMEX_DB=pg|pglite`. Set `PGLITE_DIR` to keep
+  the embedded store between runs. Only one process can open it at a time; to share the decision graph between
+  processes or machines, use `DATABASE_URL`.
 - **Meko**: set `MEKO_MCP_URL` → the real remote Meko MCP endpoint; leave it empty → offline
   fallback. The two share one interface, so switching is pure config.
 

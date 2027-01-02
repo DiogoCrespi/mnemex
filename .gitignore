@@ -5,6 +5,7 @@ dist/
 *.log
 .DS_Store
 .mnemex-data/
+.mnemex-data.lock
 .pglite/
 
 # video recording intermediates & backups (keep final docs/*.mp4 + reel/ scripts)
